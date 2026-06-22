@@ -1,0 +1,67 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "neurotrace"
+version = "0.1.0"
+description = "Causal-tracing benchmark for neural-network interpretability: activation patching recovers the ground-truth circuit of a compiled network where correlational attribution collapses under confounding and gradient attribution collapses under saturation -- each failure proven by a control that toggles it off."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Rana Faraz" }]
+keywords = [
+  "interpretability", "mechanistic-interpretability", "activation-patching",
+  "causal-tracing", "attribution", "saliency", "integrated-gradients",
+  "circuit-analysis", "explainable-ai", "benchmark",
+]
+classifiers = [
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "License :: OSI Approved :: MIT License",
+  "Intended Audience :: Science/Research",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+# Numpy is the only runtime dependency. The networks are *compiled* (weights set by
+# hand so the ground-truth circuit is known exactly), and every attribution method
+# (correlation, gradient saliency, integrated gradients, ablation, activation
+# patching) is implemented on top of numpy -- no training, no model downloads, no API
+# keys. CI runs the whole benchmark offline against the known circuit.
+dependencies = ["numpy>=1.23"]
+
+[project.optional-dependencies]
+# Optional cross-check backend: recompute the gradient-saliency attribution with
+# PyTorch autograd and confirm it matches the hand-derived numpy Jacobian.
+torch = ["torch>=2.0"]
+dev = [
+  "pytest>=7.0",
+  "ruff>=0.1",
+]
+
+[project.scripts]
+neurotrace = "neurotrace.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/ranafaraz/NeuroTrace"
+Repository = "https://github.com/ranafaraz/NeuroTrace"
+
+[tool.setuptools.packages.find]
+include = ["neurotrace*", "evals*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B"]
+ignore = ["E741"]
+
+[tool.ruff.lint.per-file-ignores]
+# __init__ pins BLAS threads via os.environ *before* importing numpy-backed
+# submodules, so those imports legitimately sit below executable code.
+"neurotrace/__init__.py" = ["E402"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
